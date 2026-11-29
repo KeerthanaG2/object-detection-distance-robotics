@@ -96,35 +96,51 @@ pytest
 
 ## Results
 
-> Fill these in from `results/benchmark.md` after the Colab run.
+All numbers are on the **held-out test split**, measured on Google Colab (2 shared CPU threads, Tesla T4 GPU), 640x640 input.
 
-**Detection (validation set):** mAP50 = `\_\_`, per class: cone `\_\_`, barrier `\_\_`, stop\_sign `\_\_`
+**Detection (YOLOv8n, FP32):** mAP50 = **0.684** (validation 0.713). Per class: cone 0.74, barrier 0.31, stop_sign 1.00.
 
 **Edge optimization (before vs after):**
 
-|Model|Device|Size (MB)|Latency (ms)|FPS|mAP50|
-|-|-|-|-|-|-|
-|PyTorch FP32|CPU|||||
-|PyTorch FP32|GPU|||||
-|ONNX FP32|CPU|||||
-|ONNX INT8|CPU|||||
+| Model | Device | Size (MB) | Latency, median (ms) | FPS | mAP50 |
+|---|---|---|---|---|---|
+| PyTorch FP32 (before) | CPU | 6.51 | 114.5 | 8.7 | 0.684 |
+| PyTorch FP32 (before) | GPU | 6.51 | 9.3 | 107.7 | 0.684 |
+| ONNX FP32 | CPU | 12.75 | 101.8 | 9.8 | 0.691 |
+| ONNX INT8 (after) | CPU | 6.21 | 100.6 | 9.9 | 0.682 |
 
-Annotated examples (FP32 vs INT8) are in `results/`.
+Full table with spread (p25-p75) and per-class scores: [`results/benchmark.md`](results/benchmark.md).
+
+What this shows, honestly:
+- **GPU is about 12x faster than CPU** (107 vs 9 FPS).
+- **INT8 shrinks the model by about 51% vs ONNX FP32** (12.75 to 6.21 MB) and costs only about 0.9 points of mAP50.
+- **INT8 did not make the model faster on this CPU.** The three CPU rows (100-115 ms) overlap within the noise of a shared Colab machine, so I do not claim a speedup. A real gain would need CPU instructions built for INT8 (for example VNNI or ARM dot-product) or a runtime like OpenVINO / TensorRT. Smaller size and memory are the proven benefit here.
+
+Before vs after on the same image (left FP32, right INT8, near-identical detections):
+
+![FP32 vs INT8](results/before_after_int8.jpg)
+
+Examples for all three classes with distances:
+
+![Examples](results/examples_all_classes.jpg)
 
 ### Optimization notes
-
-* **INT8 static quantization** (ONNX Runtime): weights and activations become 8-bit using \~100 real images for calibration.
-* **Detection head kept in FP32.** My first attempt quantized the whole network and the model detected nothing: the head outputs box coordinates (hundreds) and class scores (0 to 1) in one tensor, and an 8-bit range wide enough for the boxes rounds the scores to zero. Keeping only the small head in FP32 fixed it (tested: same detections as the FP32 model).
-* ONNX needs opset 13 or higher for per-channel quantization.
-* Not done: pruning (more effort, accuracy risk) and a lighter backbone (YOLOv8n is already the smallest YOLOv8).
+- **INT8 static quantization** (ONNX Runtime, per-channel): weights and activations become 8-bit using about 100 real images for calibration.
+- **Detection head kept in FP32.** My first attempt quantized the whole network and the model detected nothing: the head outputs box coordinates (hundreds) and class scores (0 to 1) in one tensor, and an 8-bit range wide enough for the boxes rounds the scores to zero. Keeping only the small head in FP32 fixed it.
+- ONNX needs opset 13 or higher for per-channel quantization.
+- Benchmark is fair by design: models are timed in turns, median of 100 runs, and differences under about 15% are treated as noise.
+- Not done: pruning (more effort, accuracy risk) and a lighter backbone (YOLOv8n is already the smallest YOLOv8).
 
 ## Limitations (honest notes)
 
-* Distance is **approximate**. It assumes the real height of each class and a typical camera field of view. A different camera needs a different `hfov\_deg` or a calibrated `focal\_px`.
-* **Barriers are the least accurate** because real barriers vary a lot in height.
-* Objects cut off by the image edge or hidden behind something have a short box, so the distance comes out too large.
-* The merged dataset is small and not from one camera, so it will not generalize to every scene.
-* Camera tilt and uneven ground are ignored.
+- Distance is **approximate**. It assumes the real height of each class and a known camera field of view. A different camera needs a different `hfov_deg` or a calibrated `focal_px`.
+- **Barriers are the least accurate** (mAP50 about 0.31) because real barriers vary a lot in shape and height. This is the main weakness.
+- **The stop-sign score (1.00) rests on only 9 test boxes**, so read it as "works on clean examples", not as a reliable number.
+- Distance values are only meaningful when the camera field of view is known. The example images are random dataset photos with unknown cameras, so their distances are illustrative, not measured.
+- Objects cut off by the image edge or partly hidden have a short box, so the distance comes out too large.
+- The merged dataset is small and not from one camera, so it will not generalize to every scene.
+- A third source class (tubular markers) was dropped to keep exactly the three required classes.
+- Camera tilt and uneven ground are ignored.
 
 ## Extra credit (theory only, not implemented)
 
