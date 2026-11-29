@@ -6,8 +6,8 @@ venv/
 .pytest_cache/
 
 # big stuff stays out of git
-data/
-runs/
+/data/
+/runs/
 *.zip
 yolov8n.pt
 yolo11n.pt
