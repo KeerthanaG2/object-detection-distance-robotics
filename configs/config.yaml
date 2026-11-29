@@ -1,0 +1,51 @@
+# Single place for every setting. Change numbers here, not in the code.
+
+classes: [cone, barrier, stop_sign]   # final 3 classes (order = class id 0,1,2)
+
+dataset:
+  merged_dir: data/merged
+  download_dir: data/raw
+  # Each source is a public Roboflow Universe project.
+  # class_map: "name in the source dataset" -> "our class name".
+  # Names are matched in lowercase. Anything not listed is dropped.
+  # CHECK the version number on the Roboflow page and change it if needed.
+  sources:
+    - name: roadwork
+      workspace: roadworkwithdirectionalpanelsallobjects
+      project: roadwork_vpanels_all_objects
+      version: 1
+      class_map:
+        cone: cone
+        barrier: barrier
+    - name: stop_signs
+      workspace: code
+      project: traffic_signs-igyyo
+      version: 1
+      class_map:
+        stop: stop_sign
+
+train:
+  base_model: yolov8n.pt     # COCO-pretrained nano model (transfer learning)
+  epochs: 50
+  imgsz: 640
+  batch: 16
+  patience: 15               # stop early if no improvement
+  project: runs
+  name: cone_barrier_stop
+
+inference:
+  conf: 0.25
+  imgsz: 640
+  weights: models/best.pt
+
+# Distance estimation (pinhole camera model)
+camera:
+  hfov_deg: 70               # horizontal field of view of the camera
+  focal_px: null             # set a number here if you calibrated the camera
+  max_distance_m: 50         # ignore distance readings past this (too few pixels to trust)
+
+# Real-world height of each object in metres (assumptions, see README)
+object_heights_m:
+  cone: 0.70
+  barrier: 1.00
+  stop_sign: 0.75

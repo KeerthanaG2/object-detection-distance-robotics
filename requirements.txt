@@ -1,0 +1,8 @@
+ultralytics>=8.3
+roboflow
+onnx
+onnxruntime
+opencv-python
+numpy
+pyyaml
+pytest

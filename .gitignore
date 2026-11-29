@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# big stuff stays out of git
+data/
+runs/
+*.zip
+yolov8n.pt
+yolo11n.pt
+
+# but keep the final deliverables
+!models/best.pt
+!models/best.onnx
+!models/best_int8.onnx
