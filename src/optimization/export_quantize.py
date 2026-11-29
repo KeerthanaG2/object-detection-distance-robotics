@@ -2,7 +2,7 @@
 
 Step 1: export PyTorch (.pt) -> ONNX (FP32). Portable, runs on CPU/GPU/mobile runtimes.
 Step 2: INT8 static quantization with ONNX Runtime. Weights AND activations become
-        8-bit integers (4x smaller, usually faster on CPU). A few real images are used
+        8-bit integers (about 2x smaller than this ONNX file). A few real images are used
         for "calibration" so the quantizer knows the range of values in each layer.
 
 Usage:
