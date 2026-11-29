@@ -5,6 +5,8 @@ classes: [cone, barrier, stop_sign]   # final 3 classes (order = class id 0,1,2)
 dataset:
   merged_dir: data/merged
   download_dir: data/raw
+  seed: 0                              # makes the split reproducible
+  split: {train: 0.8, valid: 0.1, test: 0.1}   # split by photo, per source
   # Each source is a public Roboflow Universe project.
   # class_map: "name in the source dataset" -> "our class name".
   # Names are matched in lowercase. Anything not listed is dropped.
